@@ -1,0 +1,1 @@
+Flask>=3.0,<4\npsutil>=5.9,<7\nrequests>=2.31,<3\npytest>=8,<9\n

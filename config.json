@@ -1,0 +1,4 @@
+{
+  "thresholds": {"cpu": 85, "memory": 85, "disk": 90},
+  "targets": [{"name": "Example website", "url": "https://example.com", "timeout": 5}]
+}

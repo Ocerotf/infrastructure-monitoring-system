@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IMAS Infrastructure Monitor</title><link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script></head><body>
+<header><div><small>SITE RELIABILITY ENGINEERING</small><h1>Infrastructure Monitor</h1></div><span id="state">Connecting</span></header>
+<main><section class="cards">
+<div class="card"><small>CPU</small><b id="cpu">—</b></div>
+<div class="card"><small>Memory</small><b id="memory">—</b></div>
+<div class="card"><small>Disk</small><b id="disk">—</b></div>
+<div class="card"><small>Hostname</small><b id="host">—</b></div></section>
+<section class="panel"><h2>Resource utilisation</h2><canvas id="chart"></canvas></section>
+<section class="columns"><div class="panel"><h2>Endpoint checks</h2><div id="targets"></div></div>
+<div class="panel"><h2>Recent alerts</h2><div id="alerts"></div></div></section>
+<p class="note">Prototype only. Add authentication, HTTPS, access controls and secure deployment before production use.</main>
+<script>
+const chart=new Chart(document.getElementById('chart'),{type:'line',data:{labels:[],datasets:[
+{label:'CPU %',data:[],tension:.25},{label:'Memory %',data:[],tension:.25},{label:'Disk %',data:[],tension:.25}]},
+options:{scales:{y:{min:0,max:100}}}});
+async function refresh(){
+ try{
+  const m=await (await fetch('/api/metrics')).json(), h=await (await fetch('/api/history')).json(), t=await (await fetch('/api/targets')).json();
+  for(const k of ['cpu','memory','disk']) document.getElementById(k).textContent=m.metrics[k].toFixed(1)+'%';
+  document.getElementById('host').textContent=m.metrics.hostname; document.getElementById('state').textContent='Monitoring active';
+  chart.data.labels=h.samples.map(x=>new Date(x.timestamp*1000).toLocaleTimeString());
+  ['cpu','memory','disk'].forEach((k,i)=>chart.data.datasets[i].data=h.samples.map(x=>x[k])); chart.update();
+  document.getElementById('targets').innerHTML=t.map(x=>`<p>${x.name}: <b>${x.available?'Available':'Unavailable'}</b></p>`).join('');
+  document.getElementById('alerts').innerHTML=h.alerts.map(x=>`<p>${x.created_at} · ${x.severity}: ${x.message}</p>`).join('')||'No alerts';
+ }catch(e){document.getElementById('state').textContent='API unavailable'}
+}
+refresh(); setInterval(refresh,15000);
+</script></body></html>
